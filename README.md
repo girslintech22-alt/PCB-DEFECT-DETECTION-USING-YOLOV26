@@ -1,8 +1,4 @@
 # Overlapping Tiling and Learnable Edge-Guided Feature Fusion for Small-Defect Detection on Bare Printed Circuit Boards Using YOLO26n
-
-**Authors:** Dr. Monica Gupta, Nishant Sharma, Rishabh, Ritesh Kr Tiwari, Ashu Jha  
-*Department of Electronics and Communication Engineering, Bharati Vidyapeeth's College of Engineering, New Delhi, India (Affiliated to GGSIPU Delhi)*
-
 ---
 
 ## Overview
@@ -20,8 +16,7 @@ This repository implements **YOLO26_Edge**, a lightweight PCB defect detection p
 
 | File | Description |
 | :--- | :--- |
-| [minoryoloproject.ipynb](minoryoloproject.ipynb) | Original `YOLO26_Edge_Tiling` Kaggle notebook (26 cells). |
-| [minoryoloproject_improved.ipynb](minoryoloproject_improved.ipynb) | Improved, Kaggle-ready unified `YOLO26n_Edge_Tiled` notebook (24 cells) with epoch-wise validation monitoring, structured `/kaggle/working/` experiment logging, and 18-item output verification. |
+| [minoryoloproject_improved.ipynb](minoryoloproject_improved.ipynb) |with epoch-wise validation monitoring, structured `/kaggle/working/` experiment logging, and 18-item output verification. |
 
 ---
 
