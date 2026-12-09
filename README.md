@@ -1,217 +1,89 @@
-# Computer Vision-Based PCB Defect Detection
+# Overlapping Tiling and Learnable Edge-Guided Feature Fusion for Small-Defect Detection on Bare Printed Circuit Boards Using YOLO26n
 
-An object detection-based approach for identifying and localizing defects in Printed Circuit Boards (PCBs) using **YOLO26s**. This project focuses on building a reliable PCB defect detection pipeline with dataset validation, leakage-aware data splitting, high-resolution model training, and held-out test evaluation.
+**Authors:** Dr. Monica Gupta, Nishant Sharma, Rishabh, Ritesh Kr Tiwari, Ashu Jha  
+*Department of Electronics and Communication Engineering, Bharati Vidyapeeth's College of Engineering, New Delhi, India (Affiliated to GGSIPU Delhi)*
+
+---
 
 ## Overview
 
-Printed Circuit Boards are essential components of electronic systems, where even minor manufacturing defects can affect functionality and reliability. Manual inspection can be time-consuming and difficult to scale, creating a need for automated visual inspection systems.
+Automated optical inspection (AOI) of bare printed circuit boards (PCBs) requires detecting sub-millimetre defects such as pinholes, mousebites, spurs, and hairline scratches. Standard single-stage object detectors downscale high-resolution board images, causing tiny defects (mean bounding box `26.64 × 26.61 px`, median `0.0625%` of image area, minimum `3 × 3 px`) to vanish in early feature maps.
 
-This project explores deep learning-based object detection for identifying and localizing multiple categories of PCB defects from annotated images.
+This repository implements **YOLO26_Edge**, a lightweight PCB defect detection pipeline built on **YOLO26n** that combines:
+1. **Hash-Verified Leak-Free Dataset Splitting** (`SHA-256` deduplication across 9,669 source images → 9,661 unique boards).
+2. **Overlapping 320×320 Tiling** (`3 × 3` grid with `160 px` stride / 50% overlap at `640 × 640` board resolution) for both training and full-board inference.
+3. **Learnable Edge-Guided Feature Fusion (EGF)** inserted at Layer 5 after the high-resolution `P3` backbone stage (128 channels), using fixed Sobel gradient operators (`K_x`, `K_y`, FP32 `G_mag`), two `3×3` refinement convolutions, and a sigmoid-gated residual fusion.
 
-The implementation uses a pretrained YOLO26s model and a structured training pipeline designed to maintain dataset integrity and provide a more reliable evaluation of model performance.
-
-## Defect Categories
-
-The model is trained to detect the following eight PCB defect categories:
-
-| Class ID | Defect Category |
-|---|---|
-| 0 | False Copper |
-| 1 | Missing Hole |
-| 2 | Mouse Bite |
-| 3 | Open Circuit |
-| 4 | Pinhole |
-| 5 | Scratch |
-| 6 | Short Circuit |
-| 7 | Spur |
-
-## Dataset
-
-The project uses PCB defect annotations obtained through Roboflow.
-
-- **Workspace:** Hubei University of Technology RMBPI
-- **Project:** PCB
-- **Dataset Version:** 2
-- **Annotation Format:** YOLO
-- **Total Images:** 9,669
-- **Source Groups:** 1,384
-- **Total Annotated Objects:** 51,567
-
-### Dataset Distribution
-
-| Split | Images | Annotated Objects | Percentage |
-|---|---:|---:|---:|
-| Training | 6,826 | 36,339 | 70% |
-| Validation | 1,471 | 7,857 | 15% |
-| Testing | 1,372 | 7,371 | 15% |
-| **Total** | **9,669** | **51,567** | **100%** |
-
-### Dataset Integrity and Leakage Prevention
-
-A key part of the preprocessing pipeline is ensuring that the dataset is correctly structured before model training.
-
-The following checks are implemented:
-
-- Verification of image-label correspondence.
-- Detection of missing image-label pairs and orphan annotation files.
-- Validation of YOLO annotation format and class IDs.
-- Verification of normalized bounding-box coordinates.
-- Detection of invalid or out-of-bound bounding boxes.
-- Grouping of augmented images using their original filename prefixes.
-
-**Grouped data splitting:** Instead of randomly splitting individual images, images originating from the same source are assigned to the same dataset split. This prevents augmented versions of the same original image from appearing across training, validation, and test sets.
-
-The split is generated using a fixed random seed of 42 to support reproducibility.
-
-## Methodology
-
-The project follows a structured object detection pipeline:
-
-1. Dataset acquisition and annotation loading through Roboflow.
-2. Image and label integrity validation.
-3. Group-based dataset partitioning.
-4. Configuration of the YOLO26s detection model.
-5. High-resolution model training.
-6. Evaluation on an independent held-out test set.
-7. Analysis of aggregate and class-wise detection performance.
-
-## Model and Training Configuration
-
-The project uses a pretrained **YOLO26s** model for multi-class object detection.
-
-| Parameter | Configuration |
-|---|---|
-| Model | YOLO26s |
-| Task | Object Detection |
-| Pretrained Weights | Yes |
-| Image Size | 960 × 960 |
-| Epochs | 100 |
-| Batch Size | 8 |
-| Optimizer | Auto |
-| Early Stopping Patience | 30 |
-| Random Seed | 42 |
-| Deterministic Training | Enabled |
-| Hardware | NVIDIA Tesla T4 GPU |
-
-The model is trained using the Ultralytics framework with GPU acceleration through Kaggle Notebooks.
-
-## Evaluation
-
-Model performance is evaluated exclusively on the held-out test split.
-
-The evaluation pipeline measures both overall detection performance and individual class performance.
-
-### Evaluation Metrics
-
-- **Precision:** Measures the proportion of predicted defects that are correctly identified.
-- **Recall:** Measures the proportion of actual defects successfully detected.
-- **F1-Score:** Provides a harmonic mean of precision and recall.
-- **mAP@0.5:** Measures mean Average Precision at an IoU threshold of 0.5.
-- **mAP@0.5:0.95:** Measures mean Average Precision across multiple IoU thresholds.
-
-### Evaluation Visualizations
-
-The notebook generates the following evaluation outputs:
-
-- Confusion Matrix
-- Normalized Confusion Matrix
-- Precision-Recall Curve
-- F1-Score vs. Confidence Curve
-- Precision vs. Confidence Curve
-- Recall vs. Confidence Curve
-- Class-wise Average Precision Comparison
-
-Numerical results are exported into CSV and JSON files for further analysis.
-
-*Quantitative performance results will be added after final evaluation.*
-
-## Technology Stack
-
-| Category | Tools |
-|---|---|
-| Programming Language | Python |
-| Deep Learning Framework | PyTorch |
-| Object Detection | Ultralytics YOLO26 |
-| Dataset Management | Roboflow |
-| Data Processing | Pandas, NumPy |
-| Visualization | Matplotlib |
-| Configuration | YAML |
-| Development Environment | Kaggle Notebooks |
-| Hardware Acceleration | CUDA / NVIDIA GPU |
+---
 
 ## Repository Structure
 
-```text
-PCB-Defect-Detection/
-│
-├── pcbdetection.ipynb
-│
-├── README.md
-│
-└── results/                  # Optional: exported results
-    ├── aggregate_metrics.json
-    ├── per_class_metrics.csv
-    ├── confusion_matrix.png
-    └── evaluation_plots/
-```
+| File | Description |
+| :--- | :--- |
+| [minoryoloproject.ipynb](minoryoloproject.ipynb) | Original `YOLO26_Edge_Tiling` Kaggle notebook (26 cells). |
+| [minoryoloproject_improved.ipynb](minoryoloproject_improved.ipynb) | Improved, Kaggle-ready unified `YOLO26n_Edge_Tiled` notebook (24 cells) with epoch-wise validation monitoring, structured `/kaggle/working/` experiment logging, and 18-item output verification. |
 
-*The results directory is intended for exported experiment artifacts; it is not automatically created as a repository folder by the notebook.*
+---
 
-## Getting Started
+## Dataset & Tiling Pipeline
 
-### 1. Clone the Repository
+- **Source:** Roboflow Universe `pcb-ecjga` (Version 2, Hubei University of Technology)
+- **Classes (8):** `falsecopper`, `missinghole`, `mousebite`, `opencircuit`, `pinhole`, `scratch`, `shortcircuit`, `spur`
+- **Deduplication & Split (70 / 15 / 15):**
+  - **Train:** 6,763 boards → **60,867 tiles** (`46,723` positive / `14,144` background, `98,805` boxes)
+  - **Validation:** 1,449 boards → **13,041 tiles** (`9,967` positive / `3,074` background, `21,326` boxes)
+  - **Test (Untiled Full-Board):** 1,449 untiled `640×640` boards (`7,613` ground-truth boxes)
 
-```bash
-git clone https://github.com/USERNAME/PCB-Defect-Detection.git
+---
 
-cd PCB-Defect-Detection
-```
+## Architecture & Training Configuration
 
-### 2. Environment Setup
+- **Base Model:** `yolo26n.pt` (25 layers total, `2,917,416` parameters, `83.39%` / `2,432,922` parameters transferred)
+- **EGF Module (Layer 5, post-P3):** Adds `410,496` parameters (`14.1%` overhead):
+  - `1×1` Conv+BN+SiLU (`128 → 64`)
+  - Fixed `3×3` Sobel `K_x` / `K_y` + FP32 `G_mag`
+  - `2×` `3×3` Conv+BN+SiLU refinement (`192 → 128 → 128`)
+  - `1×1` Conv+BN+Sigmoid gate (`256 → 128`, initialized with scale `0.1`, bias `-2.0`)
+- **Training Hyperparameters:**
+  - **Epochs:** `20` | **Image Size:** `640` | **Batch Size:** `16`
+  - **Optimizer:** `MuSGD` (`lr=0.01`, `momentum=0.9`)
+  - **Precision:** AMP FP16 | **Close Mosaic:** `10`
+  - **Hardware & Runtime:** Kaggle Tesla T4 (`14.56 GB` VRAM), `252.67 min` (~4.2 hours)
 
-Install the required dependencies:
+---
 
-```bash
-pip install -U ultralytics roboflow pyyaml
-pip install pandas numpy matplotlib
-```
+## Full-Board Test Set Results
 
-### 3. Dataset Access
+Evaluated on **1,449 untiled 640×640 test boards** (`7,613` GT boxes; AP at `conf=0.001`, operating metrics at `conf=0.25`, NMS IoU `0.45`):
 
-The notebook downloads the dataset using the Roboflow Python SDK.
+### Overall Metrics
+| Aggregation | AP@0.5 | AP@0.5:0.95 | Precision | Recall | F1 |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **Macro** | **0.8998** | **0.4582** | 0.8369 | 0.9177 | 0.8717 |
+| **Micro** | — | — | 0.8351 | 0.9167 | 0.8740 |
 
-Configure your Roboflow API key in Kaggle Secrets using the key:
+### Per-Class AP
+| Class | AP@0.5 | AP@0.5:0.95 |
+| :--- | :---: | :---: |
+| `falsecopper` | 0.9752 | 0.5440 |
+| `missinghole` | 0.7919 | 0.3582 |
+| `mousebite` | 0.9493 | 0.5049 |
+| `opencircuit` | 0.9102 | 0.4084 |
+| `pinhole` | 0.8912 | 0.3710 |
+| `scratch` | 0.9066 | 0.6164 |
+| `shortcircuit` | 0.8691 | 0.4160 |
+| `spur` | 0.9050 | 0.4466 |
 
-```text
-ROBOFLOW_API_KEY
-```
+### Error Breakdown & Efficiency (Tesla T4, `conf=0.25`)
+- **Localization & Classification:** `6,976` correct detections, `6` wrong-class (`99.91%` class accuracy on localized boxes), `631` missed (FN), `1,375` spurious (FP, `477` in `scratch`).
+- **Model Size:** `5.94 MB` checkpoint
+- **Inference Speed:** `71.71 ms/board` end-to-end (`13.95 boards/s`), `67.89 ms/board` GPU-only (`14.73 boards/s`)
+- **Peak VRAM:** `2,319.97 MB`
 
-The notebook retrieves the key securely through Kaggle's `UserSecretsClient`.
+---
 
-### 4. Run the Notebook
+## Running on Kaggle
 
-1. Open `pcbdetection.ipynb` in Kaggle Notebooks.
-2. Enable GPU acceleration in notebook settings.
-3. Ensure the Roboflow API key is configured.
-4. Execute the notebook cells sequentially.
-5. Review the training outputs and held-out test evaluation.
-
-**Note:** The current notebook uses Kaggle-specific paths and secret management. Running it outside Kaggle requires adapting the dataset paths, API key configuration, and GPU settings.
-
-## Future Scope
-
-Potential directions for further development include:
-
-- Exploring architectural improvements for detecting small and visually subtle PCB defects.
-- Investigating feature extraction and multi-scale detection strategies.
-- Evaluating model robustness under variations in lighting, image quality, and defect appearance.
-- Comparing different model configurations and input resolutions.
-- Exploring model optimization for faster inference and practical industrial deployment.
-
-## Project Status
-
-**Current Stage:** Model training and held-out test evaluation.
-
-This repository documents the implementation and experimental workflow for automated PCB defect detection using deep learning.
-
-u
+1. Upload [minoryoloproject_improved.ipynb](minoryoloproject_improved.ipynb) to a Kaggle Notebook with **GPU T4 x2** (or **T4**) accelerator enabled.
+2. Add your Roboflow API key in Kaggle Secrets (or set `ROBOFLOW_API_KEY`) to download `pcb-ecjga` v2.
+3. Run all cells sequentially. All outputs (`results.csv`, `results.png`, `weights/best.pt`, `weights/last.pt`, confusion matrices, per-class reports, and test evaluation CSVs) are saved under `/kaggle/working/` and verified by the final output-check cell.
